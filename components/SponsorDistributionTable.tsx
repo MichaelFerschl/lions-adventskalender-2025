@@ -57,7 +57,7 @@ export function SponsorDistributionTable({ calendarDays }: SponsorDistributionTa
   if (allSponsors.length === 0) {
     return (
       <div className="glass-card rounded-2xl p-8 text-center">
-        <p className="text-gray-500">Keine Preise verteilt. Klicke auf "Automatisch verteilen".</p>
+        <p className="text-gray-500">Keine Preise verteilt. Klicke auf &quot;Automatisch verteilen&quot;.</p>
       </div>
     );
   }
@@ -100,7 +100,7 @@ export function SponsorDistributionTable({ calendarDays }: SponsorDistributionTa
 
       {filteredSponsors.length === 0 ? (
         <div className="text-center py-8">
-          <p className="text-gray-500">Kein Sponsor gefunden für "{searchTerm}"</p>
+          <p className="text-gray-500">Kein Sponsor gefunden für &quot;{searchTerm}&quot;</p>
         </div>
       ) : null}
 
