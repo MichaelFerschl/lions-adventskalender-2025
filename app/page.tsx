@@ -7,12 +7,15 @@ import { CalendarDayCard } from '@/components/CalendarDayCard';
 import { SponsorDistributionTable } from '@/components/SponsorDistributionTable';
 import { useStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
-import { Shuffle, RotateCcw, Package, Calendar, Award, Layers, Grid3x3, List, Sparkles, Eye } from 'lucide-react';
+import { Shuffle, RotateCcw, Package, Calendar, Award, Layers, Grid3x3, List, Sparkles, Eye, Dices, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import DrawDialog from '@/components/draw-dialog';
+import { formatWinnersForExport, downloadTextFile } from '@/lib/draw-winners';
 
 export default function Home() {
-  const { prizes, calendarDays, autoDistribute, reset, compressCalendar, optimizeCalendar, unassignedPrizes } = useStore();
+  const { prizes, calendarDays, autoDistribute, reset, compressCalendar, optimizeCalendar, unassignedPrizes, updateAllPrizes } = useStore();
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [showDrawDialog, setShowDrawDialog] = useState(false);
   const router = useRouter();
 
   // Kapazitäts-Berechnung
@@ -20,6 +23,21 @@ export default function Home() {
   const usedCapacity = calendarDays.reduce((sum, day) => sum + day.zugewiesenePreise.length, 0);
   const availableCapacity = maxCapacity - usedCapacity;
   const filledDays = calendarDays.filter(d => d.zugewiesenePreise.length > 0).length;
+
+  // Gewinner-Status
+  const allPrizes = calendarDays.flatMap(d => d.zugewiesenePreise);
+  const hasDrawnWinners = allPrizes.some(p => p.winnerNumbers && p.winnerNumbers.length > 0);
+
+  // Gewinner-Ziehung Handler
+  const handleDrawComplete = (updatedPrizes: typeof prizes) => {
+    updateAllPrizes(updatedPrizes);
+  };
+
+  const handleExportWinners = () => {
+    const formattedText = formatWinnersForExport(calendarDays);
+    const filename = `adventskalender-gewinner-${new Date().toISOString().split('T')[0]}.txt`;
+    downloadTextFile(formattedText, filename);
+  };
 
   if (prizes.length === 0) {
     return (
@@ -184,6 +202,40 @@ export default function Home() {
           </Button>
 
           <Button
+            onClick={() => setShowDrawDialog(true)}
+            disabled={!calendarDays.some(d => d.zugewiesenePreise.length > 0)}
+            size="lg"
+            className="
+              bg-gradient-to-r from-red-600 to-rose-600
+              hover:from-red-600/90 hover:to-rose-600/90
+              text-white shadow-premium-lg hover:shadow-xl
+              transition-all duration-300
+              px-8 h-12 text-base font-semibold
+              disabled:opacity-50 disabled:cursor-not-allowed
+            "
+          >
+            <Dices className="w-5 h-5 mr-2" />
+            Gewinner ziehen
+          </Button>
+
+          {hasDrawnWinners && (
+            <Button
+              onClick={handleExportWinners}
+              size="lg"
+              className="
+                bg-gradient-to-r from-teal-600 to-cyan-600
+                hover:from-teal-600/90 hover:to-cyan-600/90
+                text-white shadow-premium-lg hover:shadow-xl
+                transition-all duration-300
+                px-8 h-12 text-base font-semibold
+              "
+            >
+              <Download className="w-5 h-5 mr-2" />
+              Export Gewinner
+            </Button>
+          )}
+
+          <Button
             onClick={reset}
             variant="outline"
             size="lg"
@@ -200,6 +252,15 @@ export default function Home() {
             Zurücksetzen
           </Button>
         </div>
+
+        {/* Draw Dialog */}
+        {showDrawDialog && (
+          <DrawDialog
+            prizes={allPrizes}
+            onComplete={handleDrawComplete}
+            onClose={() => setShowDrawDialog(false)}
+          />
+        )}
 
         {/* View Toggle */}
         {filledDays > 0 && (

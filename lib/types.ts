@@ -8,6 +8,7 @@ export interface Prize {
   isPlaceholder: boolean;
   originalIndex?: number;
   specialPlacement?: 'wendler_week1' | 'hinundhair_distributed' | null;
+  winnerNumbers?: number[];  // Array mit Gewinnnummern
 }
 
 export interface CalendarDay {
@@ -24,6 +25,12 @@ export interface AppState {
   calendarDays: CalendarDay[];
   unassignedPrizes: Prize[];
   warnings: string[];
+}
+
+export interface DrawSettings {
+  startNumber: number;
+  endNumber: number;
+  drawnAt?: Date;
 }
 
 export const CALENDAR_CAPACITIES: { tag: number; maxZeilen: number; idealeAnzahl: number }[] = [

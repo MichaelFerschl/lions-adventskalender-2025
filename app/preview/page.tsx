@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ArrowLeft, Gift, Star, Calendar } from 'lucide-react';
+import { ArrowLeft, Gift, Star, Calendar, Ticket } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { CalendarDay } from '@/lib/types';
 
@@ -183,6 +183,35 @@ export default function PreviewPage() {
                             </span>
                           )}
                         </div>
+
+                        {/* Gewinnnummern */}
+                        {prize.winnerNumbers && prize.winnerNumbers.length > 0 && (
+                          <div className="mt-3 pt-3 border-t border-gray-200">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Ticket className="w-4 h-4 text-lions-gold" />
+                              <span className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                Gewinner-Nummern
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              {prize.winnerNumbers.map((num, numIdx) => (
+                                <span
+                                  key={numIdx}
+                                  className="
+                                    inline-flex items-center justify-center
+                                    min-w-[60px] px-3 py-1.5
+                                    text-sm font-bold text-white
+                                    bg-gradient-to-br from-lions-gold to-amber-500
+                                    rounded-lg shadow-md
+                                    border border-lions-gold/30
+                                  "
+                                >
+                                  {num}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* Badges */}

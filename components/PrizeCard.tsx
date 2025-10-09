@@ -2,7 +2,7 @@
 
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Award, Calendar, Sparkles, Package } from 'lucide-react';
+import { GripVertical, Award, Calendar, Sparkles, Package, Ticket } from 'lucide-react';
 import { Prize } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 
@@ -105,6 +105,35 @@ export function PrizeCard({ prize, isDragging = false }: PrizeCardProps) {
                 </Badge>
               )}
             </div>
+
+            {/* Gewinnnummern */}
+            {prize.winnerNumbers && prize.winnerNumbers.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-gray-200/50">
+                <div className="flex items-center gap-2 mb-2">
+                  <Ticket className="w-3.5 h-3.5 text-lions-gold" />
+                  <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
+                    Gewinner
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {prize.winnerNumbers.map((num, idx) => (
+                    <span
+                      key={idx}
+                      className="
+                        inline-flex items-center justify-center
+                        min-w-[52px] px-2 py-1
+                        text-xs font-bold text-white
+                        bg-gradient-to-br from-lions-gold to-amber-500
+                        rounded-md shadow-sm
+                        border border-lions-gold/30
+                      "
+                    >
+                      {num}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

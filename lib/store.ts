@@ -11,6 +11,7 @@ interface StoreActions {
   compressCalendar: () => void;
   optimizeCalendar: () => void;
   movePrize: (prizeId: string, targetDay: number | null) => void;
+  updateAllPrizes: (prizes: Prize[]) => void;
   reset: () => void;
 }
 
@@ -131,6 +132,24 @@ export const useStore = create<AppState & StoreActions>((set) => ({
     });
 
     return { calendarDays: days };
+  }),
+
+  updateAllPrizes: (updatedPrizes: Prize[]) => set((state) => {
+    // Erstelle Map für schnelle Lookup
+    const prizeMap = new Map(updatedPrizes.map(p => [p.id, p]));
+
+    // Update alle Preise in den Kalendertagen
+    const updatedDays = state.calendarDays.map(day => ({
+      ...day,
+      zugewiesenePreise: day.zugewiesenePreise.map(prize =>
+        prizeMap.get(prize.id) || prize
+      )
+    }));
+
+    return {
+      prizes: updatedPrizes,
+      calendarDays: updatedDays
+    };
   }),
 
   reset: () => set((state) => ({
