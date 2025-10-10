@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Award, Calendar, Sparkles, Package, Ticket } from 'lucide-react';
 import { Prize } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
+import { formatCurrency } from '@/lib/format';
 
 interface PrizeCardProps {
   prize: Prize;
@@ -29,11 +30,10 @@ export function PrizeCard({ prize, isDragging = false }: PrizeCardProps) {
         glass-card shadow-premium
         hover:shadow-premium-lg hover:scale-[1.02]
         transition-all duration-300 ease-out
-        cursor-grab active:cursor-grabbing
         ${isDragging ? 'opacity-50 scale-95 rotate-3' : ''}
       `}
+      title="Preise können nur verschoben werden. Nutzen Sie Drag & Drop zum Verschieben."
       {...attributes}
-      {...listeners}
     >
       {/* Gradient Overlay */}
       <div className="absolute inset-0 bg-gradient-to-br from-lions-blue/5 via-transparent to-lions-gold/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -41,8 +41,12 @@ export function PrizeCard({ prize, isDragging = false }: PrizeCardProps) {
       {/* Content */}
       <div className="relative p-4">
         <div className="flex items-start gap-3">
-          {/* Drag Handle */}
-          <div className="flex-shrink-0 mt-1 p-1 rounded-lg bg-gray-100/50 group-hover:bg-lions-gold/20 transition-colors">
+          {/* Drag Handle - NUR dieser Bereich ist draggable! */}
+          <div
+            {...listeners}
+            className="flex-shrink-0 mt-1 p-1 rounded-lg bg-gray-100/50 group-hover:bg-lions-gold/20 transition-colors cursor-grab active:cursor-grabbing"
+            title="Hier ziehen zum Verschieben"
+          >
             <GripVertical className="w-4 h-4 text-gray-400 group-hover:text-lions-gold transition-colors" />
           </div>
 
@@ -62,7 +66,7 @@ export function PrizeCard({ prize, isDragging = false }: PrizeCardProps) {
               {/* Wert */}
               <div className="inline-flex items-center px-2.5 py-1 rounded-lg bg-gradient-to-r from-lions-gold/20 to-lions-gold/10 border border-lions-gold/30">
                 <span className="text-sm font-bold text-lions-gold">
-                  {prize.wert}€
+                  {formatCurrency(prize.wert)}
                 </span>
               </div>
 
@@ -82,10 +86,11 @@ export function PrizeCard({ prize, isDragging = false }: PrizeCardProps) {
               )}
 
               {/* Wendler Badge */}
-              {prize.specialPlacement === 'wendler_week1' && (
-                <Badge variant="outline" className="text-xs border-lions-blue/30 text-lions-blue px-2 py-0.5">
+              {(prize.specialPlacement === 'wendler_week1' ||
+                (prize.firma.toLowerCase().includes('wendler') && prize.firma.toLowerCase().includes('partyservice'))) && (
+                <Badge variant="outline" className="text-xs border-red-300 text-red-700 bg-red-50 px-2 py-0.5">
                   <Calendar className="w-3 h-3 mr-1" />
-                  Woche 1
+                  Muss in Woche 1
                 </Badge>
               )}
 

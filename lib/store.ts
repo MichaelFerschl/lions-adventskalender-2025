@@ -10,9 +10,11 @@ interface StoreActions {
   autoDistribute: () => void;
   compressCalendar: () => void;
   optimizeCalendar: () => void;
+  autoDistributeComplete: () => void;
   movePrize: (prizeId: string, targetDay: number | null) => void;
   updateAllPrizes: (prizes: Prize[]) => void;
   reset: () => void;
+  setProcessingStep: (step: string | null) => void;
 }
 
 export const useStore = create<AppState & StoreActions>((set) => ({
@@ -20,6 +22,7 @@ export const useStore = create<AppState & StoreActions>((set) => ({
   calendarDays: [],
   unassignedPrizes: [],
   warnings: [],
+  processingStep: null,
 
   setPrizes: (prizes) => set({
     prizes,
@@ -86,12 +89,19 @@ export const useStore = create<AppState & StoreActions>((set) => ({
   }),
 
   movePrize: (prizeId: string, targetDay: number | null) => set((state) => {
-    const days = [...state.calendarDays];
+    console.log('🔄 movePrize aufgerufen:', { prizeId, targetDay });
+
+    // ✅ TIEFE KOPIE statt flache Kopie - verhindert Referenz-Probleme
+    const days = state.calendarDays.map(day => ({
+      ...day,
+      zugewiesenePreise: [...day.zugewiesenePreise]
+    }));
 
     // Find source day and prize
     let sourceDayIndex = -1;
     let prizeIndex = -1;
     let prize: Prize | null = null;
+    let sourceDay = -1;
 
     for (let i = 0; i < days.length; i++) {
       const idx = days[i].zugewiesenePreise.findIndex(p => p.id === prizeId);
@@ -99,13 +109,50 @@ export const useStore = create<AppState & StoreActions>((set) => ({
         sourceDayIndex = i;
         prizeIndex = idx;
         prize = days[i].zugewiesenePreise[idx];
+        sourceDay = days[i].tag;
         break;
       }
     }
 
     if (!prize || sourceDayIndex === -1) {
-      console.warn('Prize not found:', prizeId);
+      console.error('❌ Prize not found:', prizeId);
       return {};
+    }
+
+    console.log('📍 Preis gefunden:', {
+      preis: prize.firma,
+      aufTag: sourceDay,
+      zielTag: targetDay
+    });
+
+    // ✅ KRITISCH: Prüfe ob gleicher Tag (verhindert Duplikate!)
+    if (targetDay === sourceDay) {
+      console.error('🚫 STORE BLOCKIERT - Gleicher Tag!', {
+        preis: prize.firma,
+        tag: sourceDay
+      });
+      return {};  // NICHTS tun - kein State Update!
+    }
+
+    console.log('✅ Verschiebe Preis:', {
+      preis: prize.firma,
+      von: sourceDay,
+      nach: targetDay
+    });
+
+    // WENDLER VALIDIERUNG: Muss in Woche 1 bleiben (Tag 1-7)
+    const isWendler = prize.firma.toLowerCase().includes('wendler') &&
+                      prize.firma.toLowerCase().includes('partyservice');
+
+    if (isWendler && sourceDay >= 1 && sourceDay <= 7) {
+      // Wendler ist in Woche 1, prüfe ob Ziel auch in Woche 1
+      if (targetDay !== null && (targetDay < 1 || targetDay > 7)) {
+        console.warn('⚠️ Partyservice Wendler muss in Woche 1 (Tag 1-7) bleiben!');
+        // Füge Warnung hinzu aber verhindere die Verschiebung
+        return {
+          warnings: [...state.warnings, '⚠️ Partyservice Wendler muss in Woche 1 bleiben!']
+        };
+      }
     }
 
     // Remove from source
@@ -159,6 +206,45 @@ export const useStore = create<AppState & StoreActions>((set) => ({
       warnung: 'ok' as const
     })),
     unassignedPrizes: state.prizes,
-    warnings: []
-  }))
+    warnings: [],
+    processingStep: null
+  })),
+
+  setProcessingStep: (step) => set({ processingStep: step }),
+
+  autoDistributeComplete: () => set((state) => {
+    // Schritt 1: Automatisch verteilen
+    console.log('📦 Schritt 1/3: Automatische Verteilung...');
+    const distributionResult = distributeAutomatically(state.prizes);
+
+    // Schritt 2: Komprimieren
+    console.log('🔄 Schritt 2/3: Komprimierung...');
+    const compressionResult = compressDistribution(distributionResult.days);
+
+    // Schritt 3: Optimieren
+    console.log('✨ Schritt 3/3: Optimierung...');
+    const optimizationResult = optimizeDistribution(compressionResult.compressedDays);
+
+    // Statistiken sammeln
+    const totalWarnings = [
+      `✅ Automatische Verteilung abgeschlossen`,
+      `📊 ${distributionResult.days.reduce((sum, d) => sum + d.zugewiesenePreise.length, 0)} Preise verteilt`,
+      compressionResult.stats.savedSlots > 0
+        ? `💾 ${compressionResult.stats.savedSlots} Plätze durch Komprimierung gespart`
+        : null,
+      optimizationResult.improvements.length > 0
+        ? `⚡ ${optimizationResult.improvements.length} Optimierungen durchgeführt`
+        : null,
+      ...optimizationResult.improvements.slice(0, 3).map(imp => `   • ${imp}`)
+    ].filter((w): w is string => w !== null);
+
+    console.log('✅ Alle Schritte abgeschlossen!');
+
+    return {
+      calendarDays: optimizationResult.days,
+      unassignedPrizes: distributionResult.unassigned,
+      warnings: totalWarnings,
+      processingStep: null
+    };
+  })
 }));

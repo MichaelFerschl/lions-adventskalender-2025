@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid';
 import { Prize, CalendarDay } from './types';
 
 interface CompressionResult {
@@ -64,7 +65,7 @@ export function compressDistribution(days: CalendarDay[]): CompressionResult {
         const wendlerPrize = {
           ...firstPrize,
           anzahl: 1,
-          id: `compressed-wendler-${day.tag}-${Date.now()}`
+          id: uuidv4()  // ✅ UUID garantiert global eindeutige IDs!
         };
         compressedPrizes.push(wendlerPrize);
 
@@ -80,7 +81,7 @@ export function compressDistribution(days: CalendarDay[]): CompressionResult {
         const hinundhairPrize = {
           ...firstPrize,
           anzahl: 1,
-          id: `compressed-hinundhair-${day.tag}-${Date.now()}`
+          id: uuidv4()  // ✅ UUID garantiert global eindeutige IDs!
         };
         compressedPrizes.push(hinundhairPrize);
 
@@ -104,7 +105,7 @@ export function compressDistribution(days: CalendarDay[]): CompressionResult {
         const compressedPrize: Prize = {
           ...firstPrize,
           anzahl: count,
-          id: `compressed-${firstPrize.firma}-${day.tag}-${Date.now()}-${Math.random()}`
+          id: uuidv4()  // ✅ UUID garantiert global eindeutige IDs!
         };
 
         compressedPrizes.push(compressedPrize);

@@ -14,8 +14,11 @@ export function CalendarDayCard({ day }: CalendarDayCardProps) {
     id: `day-${day.tag}`,
   });
 
-  const count = day.zugewiesenePreise.length;
-  const fillPercentage = (count / day.idealeAnzahl) * 100;
+  // Anzahl der EINTRÄGE (nicht Summe der Mengen!)
+  const entryCount = day.zugewiesenePreise.length;
+
+  // Für Füllstand-Anzeige: Verwende Einträge vs. ideale Anzahl
+  const fillPercentage = (entryCount / day.idealeAnzahl) * 100;
 
   // Status Logic
   let statusColor = 'from-green-500 to-emerald-500';
@@ -23,17 +26,17 @@ export function CalendarDayCard({ day }: CalendarDayCardProps) {
   let statusBorder = 'border-green-200';
   let statusText = 'text-green-700';
 
-  if (count === 0) {
+  if (entryCount === 0) {
     statusColor = 'from-gray-400 to-gray-500';
     statusBg = 'bg-gray-50/50';
     statusBorder = 'border-gray-200';
     statusText = 'text-gray-600';
-  } else if (count > day.maxZeilen) {
+  } else if (entryCount > day.maxZeilen) {
     statusColor = 'from-red-500 to-rose-500';
     statusBg = 'bg-red-50/50';
     statusBorder = 'border-red-300';
     statusText = 'text-red-700';
-  } else if (count > day.idealeAnzahl) {
+  } else if (entryCount > day.idealeAnzahl) {
     statusColor = 'from-orange-500 to-amber-500';
     statusBg = 'bg-orange-50/50';
     statusBorder = 'border-orange-300';
@@ -109,9 +112,9 @@ export function CalendarDayCard({ day }: CalendarDayCardProps) {
             px-3 py-1.5 rounded-lg text-xs font-bold
             ${statusBg} ${statusText} border ${statusBorder}
           `}>
-            {count}/{day.idealeAnzahl}
+            {entryCount}/{day.maxZeilen}
             <span className="text-xs opacity-60 ml-1">
-              (max {day.maxZeilen})
+              (ideal {day.idealeAnzahl})
             </span>
           </div>
         </div>
@@ -122,7 +125,7 @@ export function CalendarDayCard({ day }: CalendarDayCardProps) {
           transition-all duration-300
           ${isOver ? 'bg-lions-blue/10 border-2 border-dashed border-lions-blue' : 'bg-white/30 border-2 border-dashed border-transparent'}
         `}>
-          {count === 0 ? (
+          {entryCount === 0 ? (
             <div className="flex flex-col items-center justify-center h-[120px] text-center">
               <div className={`
                 w-16 h-16 rounded-full mb-3 flex items-center justify-center

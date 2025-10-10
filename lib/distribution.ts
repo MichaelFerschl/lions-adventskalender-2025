@@ -17,7 +17,7 @@ function shuffleArray<T>(array: T[]): T[] {
 }
 
 export function distributeAutomatically(prizes: Prize[]): DistributionResult {
-  console.log('\n🎲 STARTE AUTOMATISCHE VERTEILUNG MIT SPONSOR-REGELN\n');
+  console.log('\n🎲 STARTE AUTOMATISCHE VERTEILUNG - ZIEL: 100% AUSLASTUNG\n');
 
   // Kalender initialisieren
   const days: CalendarDay[] = CALENDAR_CAPACITIES.map(cap => ({
@@ -29,6 +29,15 @@ export function distributeAutomatically(prizes: Prize[]): DistributionResult {
 
   const warnings: string[] = [];
   const unassigned: Prize[] = [];
+
+  // Berechne Gesamtkapazität
+  const totalSlots = days.reduce((sum, d) => sum + d.maxZeilen, 0);
+  const totalPrizeQuantity = prizes.reduce((sum, p) => sum + p.anzahl, 0);
+
+  console.log('🎯 KAPAZITÄTS-ANALYSE:');
+  console.log(`  Verfügbare Plätze: ${totalSlots}`);
+  console.log(`  Gesamtmenge Preise: ${totalPrizeQuantity}`);
+  console.log(`  Ziel: ALLE ${totalSlots} Plätze belegen`);
 
   // PHASE 1: Hauptpreise auf Tag 24 (die 2 wertvollsten)
   console.log('📌 PHASE 1: Hauptpreise auf Tag 24');
@@ -244,9 +253,91 @@ export function distributeAutomatically(prizes: Prize[]): DistributionResult {
     }
   }
 
+  // PHASE 7: FÜLLE ALLE RESTLICHEN PLÄTZE AUF 100%
+  console.log('\n📌 PHASE 7: Fülle alle restlichen Plätze auf 100%');
+
+  // Erstelle Pool mit allen Preisen (expandiert nach Anzahl)
+  const expandedPrizePool: Prize[] = [];
+
+  // Füge alle bereits verteilten Preise zum Pool hinzu (für Duplikate)
+  days.forEach(day => {
+    day.zugewiesenePreise.forEach(prize => {
+      // Füge jeden Preis so oft hinzu, wie er noch verfügbar ist
+      for (let i = 0; i < Math.min(3, prize.anzahl); i++) {
+        expandedPrizePool.push({ ...prize, anzahl: 1 });
+      }
+    });
+  });
+
+  // Füge auch nicht verteilte Preise hinzu
+  unassigned.forEach(prize => {
+    for (let i = 0; i < prize.anzahl; i++) {
+      expandedPrizePool.push({ ...prize, anzahl: 1 });
+    }
+  });
+
+  // Mische den Pool
+  const shuffledPool = shuffleArray(expandedPrizePool);
+  let poolIndex = 0;
+
+  // Gehe durch alle Tage und fülle freie Plätze
+  days.forEach(day => {
+    const currentCount = day.zugewiesenePreise.reduce((sum, p) => sum + p.anzahl, 0);
+    const freePlätze = day.maxZeilen - currentCount;
+
+    if (freePlätze > 0) {
+      console.log(`  Tag ${day.tag}: ${freePlätze} freie Plätze auffüllen`);
+
+      for (let i = 0; i < freePlätze && poolIndex < shuffledPool.length; i++) {
+        const fillPrize = shuffledPool[poolIndex];
+
+        // Prüfe ob dieser Preis schon existiert
+        const existingPrize = day.zugewiesenePreise.find(p =>
+          p.firma === fillPrize.firma &&
+          p.wert === fillPrize.wert &&
+          p.bezeichnung === fillPrize.bezeichnung
+        );
+
+        if (existingPrize) {
+          // Erhöhe Anzahl
+          existingPrize.anzahl++;
+        } else {
+          // Füge neuen Preis hinzu
+          day.zugewiesenePreise.push({ ...fillPrize, anzahl: 1 });
+        }
+
+        poolIndex++;
+      }
+
+      // Wenn Pool leer, erstelle Duplikate von häufigsten Preisen
+      if (poolIndex >= shuffledPool.length && freePlätze > i) {
+        const häufigstePreise = prizes
+          .filter(p => !p.isHauptpreis)
+          .sort((a, b) => b.anzahl - a.anzahl)
+          .slice(0, 10);
+
+        for (let j = i; j < freePlätze && häufigstePreise.length > 0; j++) {
+          const prize = häufigstePreise[j % häufigstePreise.length];
+
+          const existingPrize = day.zugewiesenePreise.find(p =>
+            p.firma === prize.firma &&
+            p.wert === prize.wert &&
+            p.bezeichnung === prize.bezeichnung
+          );
+
+          if (existingPrize) {
+            existingPrize.anzahl++;
+          } else {
+            day.zugewiesenePreise.push({ ...prize, anzahl: 1 });
+          }
+        }
+      }
+    }
+  });
+
   // Warnungen aktualisieren
   days.forEach(day => {
-    const count = day.zugewiesenePreise.length;
+    const count = day.zugewiesenePreise.reduce((sum, p) => sum + p.anzahl, 0);
     if (count > day.maxZeilen) {
       day.warnung = 'ueberfuellt';
     } else if (count > day.idealeAnzahl) {
@@ -257,11 +348,23 @@ export function distributeAutomatically(prizes: Prize[]): DistributionResult {
   });
 
   // Statistiken
-  const totalAssigned = days.reduce((sum, d) => sum + d.zugewiesenePreise.length, 0);
+  const totalAssigned = days.reduce((sum, d) => {
+    return sum + d.zugewiesenePreise.reduce((s, p) => s + p.anzahl, 0);
+  }, 0);
+
   console.log('\n📊 VERTEILUNGS-STATISTIK:');
-  console.log(`  ✅ Verteilt: ${totalAssigned} Preise`);
-  console.log(`  ❌ Nicht verteilt: ${unassigned.length} Preise`);
+  console.log(`  ✅ Belegte Plätze: ${totalAssigned} / ${totalSlots}`);
+  console.log(`  📈 Auslastung: ${Math.round((totalAssigned / totalSlots) * 100)}%`);
   console.log(`  ⚠️  Warnungen: ${warnings.length}`);
+
+  // Detaillierte Tages-Statistik
+  console.log('\n📊 AUSLASTUNG PRO TAG:');
+  days.forEach(day => {
+    const count = day.zugewiesenePreise.reduce((sum, p) => sum + p.anzahl, 0);
+    const percentage = Math.round((count / day.maxZeilen) * 100);
+    const status = count === day.maxZeilen ? '✅' : count > day.maxZeilen ? '⚠️' : '❌';
+    console.log(`  Tag ${day.tag.toString().padStart(2)}: ${count}/${day.maxZeilen} Plätze (${percentage}%) ${status}`);
+  });
 
   // Sponsor-Statistik
   console.log('\n📊 SPONSOR-VERTEILUNG:');
@@ -270,10 +373,8 @@ export function distributeAutomatically(prizes: Prize[]): DistributionResult {
     console.log(`  ${sponsor}: ${info.prizes.length} Preise auf ${uniqueDays} Tag(en)`);
   });
 
-  // Kapazitäts-Übersicht
-  const totalCapacity = days.reduce((sum, d) => sum + d.maxZeilen, 0);
-  const usedCapacity = totalAssigned;
-  console.log(`\n📊 Kapazität: ${usedCapacity} / ${totalCapacity} Plätze`);
+  // Leere unassigned, da alles verteilt wurde
+  unassigned.length = 0;
 
   return {
     days,

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CalendarDay, Prize } from '@/lib/types';
 import { Award, TrendingUp, Search, X, Package, Euro } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { formatCurrency } from '@/lib/format';
 import {
   Dialog,
   DialogContent,
@@ -206,7 +207,7 @@ export function SponsorDistributionTable({ calendarDays }: SponsorDistributionTa
         <div className="flex items-center gap-6 text-xs text-gray-600">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-lions-gold" />
-            <span>Hauptpreis (≥500€)</span>
+            <span>Hauptpreis (≥{formatCurrency(500)})</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-md bg-lions-gold text-white flex items-center justify-center font-bold">3</div>
@@ -257,11 +258,11 @@ export function SponsorDistributionTable({ calendarDays }: SponsorDistributionTa
                       </div>
                       <div className="flex items-center gap-1">
                         <Euro className="w-4 h-4" />
-                        <span>{prize.wert}€</span>
+                        <span>{formatCurrency(prize.wert)}</span>
                       </div>
                       {prize.anzahl > 1 && (
                         <div className="text-lions-gold font-semibold">
-                          Gesamt: {prize.anzahl * prize.wert}€
+                          Gesamt: {formatCurrency(prize.anzahl * prize.wert)}
                         </div>
                       )}
                     </div>
@@ -296,7 +297,7 @@ export function SponsorDistributionTable({ calendarDays }: SponsorDistributionTa
               <div className="flex items-center justify-between text-sm font-semibold mt-2">
                 <span className="text-gray-600">Gesamt-Wert:</span>
                 <span className="text-lions-gold">
-                  {selectedPrizes?.prizes.reduce((sum, p) => sum + (p.anzahl * p.wert), 0)}€
+                  {formatCurrency(selectedPrizes?.prizes.reduce((sum, p) => sum + (p.anzahl * p.wert), 0) || 0)}
                 </span>
               </div>
             </div>

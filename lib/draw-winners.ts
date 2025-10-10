@@ -1,4 +1,5 @@
 import { Prize } from './types';
+import { formatCurrency } from './format';
 
 /**
  * Zieht Gewinnernummern für alle Preise im Kalender
@@ -141,36 +142,56 @@ function shuffleArray<T>(array: T[]): void {
 }
 
 /**
- * Exportiert Gewinner als formatierter Text
+ * Exportiert Gewinner im kompakten Format für Zeitung (minimaler Platz)
  */
 export function formatWinnersForExport(
   calendarDays: Array<{ tag: number; datum: string; zugewiesenePreise: Prize[] }>
 ): string {
-  let output = '🎄 ADVENTSKALENDER GEWINNER 2025 🎄\n\n';
+  let output = 'ADVENTSKALENDER GEWINNER 2025\n\n';
 
-  for (const day of calendarDays) {
-    output += `═══════════════════════════════════════\n`;
-    output += `📅 ${day.tag}. Dezember 2025\n`;
-    output += `═══════════════════════════════════════\n\n`;
+  // Sortiere Tage aufsteigend
+  const sortedDays = [...calendarDays]
+    .filter(day => day.zugewiesenePreise.length > 0)
+    .sort((a, b) => a.tag - b.tag);
 
-    for (const prize of day.zugewiesenePreise) {
-      output += `🏆 ${prize.firma}\n`;
-      output += `   ${prize.bezeichnung} (${prize.wert}€)\n`;
+  for (const day of sortedDays) {
+    // Tag-Header (kompakt)
+    output += `${day.tag}. Dezember:\n`;
 
-      // Prüfe ob Hauptpreis
+    // Sortiere Preise nach Wert (höchste zuerst) für bessere Übersicht
+    const sortedPrizes = [...day.zugewiesenePreise]
+      .sort((a, b) => (b.wert * b.anzahl) - (a.wert * a.anzahl));
+
+    for (const prize of sortedPrizes) {
+      // Kompaktes Format: Sponsor - Beschreibung (Wert)
+      const baseLine = `${prize.firma} - ${prize.bezeichnung} (${formatCurrency(prize.wert)})`;
+
       if (prize.isHauptpreis) {
-        output += `   🎁 HAUPTPREIS - Ziehung am 24.12. live\n`;
+        // Hauptpreise markieren
+        output += `${baseLine}: HAUPTPREIS\n`;
       } else if (prize.winnerNumbers && prize.winnerNumbers.length > 0) {
-        output += `   🎫 Gewinner: ${prize.winnerNumbers.join(' | ')}\n`;
+        // Gewinnernummern in einer Zeile, kompakt
+        output += `${baseLine}: ${prize.winnerNumbers.join(', ')}\n`;
       } else {
-        output += `   ⚠️ Noch nicht gezogen\n`;
+        // Noch nicht gezogen
+        output += `${baseLine}: ausstehend\n`;
       }
-
-      output += `\n`;
     }
 
-    output += `\n`;
+    // Nur eine Leerzeile zwischen Tagen (kompakt)
+    output += '\n';
   }
+
+  // Statistik am Ende (optional, kann entfernt werden für noch kompakter)
+  const totalPrizes = sortedDays.reduce((sum, day) =>
+    sum + day.zugewiesenePreise.reduce((s, p) => s + p.anzahl, 0), 0);
+  const drawnPrizes = sortedDays.reduce((sum, day) =>
+    sum + day.zugewiesenePreise.filter(p => p.winnerNumbers && p.winnerNumbers.length > 0)
+      .reduce((s, p) => s + p.anzahl, 0), 0);
+
+  output += `\n──────────────────────────\n`;
+  output += `Gesamt: ${totalPrizes} Preise\n`;
+  output += `Gezogen: ${drawnPrizes} / Ausstehend: ${totalPrizes - drawnPrizes}\n`;
 
   return output;
 }

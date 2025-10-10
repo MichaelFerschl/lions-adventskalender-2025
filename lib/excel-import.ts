@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { v4 as uuidv4 } from 'uuid';
 import { Prize } from './types';
 
 export async function importPrizesFromExcel(file: File): Promise<Prize[]> {
@@ -73,7 +74,7 @@ export async function importPrizesFromExcel(file: File): Promise<Prize[]> {
           // Nur bei Platzmangel werden sie später durch Komprimierung zusammengefasst
           for (let j = 0; j < anzahl; j++) {
             prizes.push({
-              id: `prize-${i}-${j}-${Date.now()}-${Math.random()}`,
+              id: uuidv4(),  // ✅ UUID garantiert global eindeutige IDs!
               firma,
               anzahl: 1, // Jeder als Einzelpreis für max. Verteilung
               wert,

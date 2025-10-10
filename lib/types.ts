@@ -25,6 +25,7 @@ export interface AppState {
   calendarDays: CalendarDay[];
   unassignedPrizes: Prize[];
   warnings: string[];
+  processingStep: string | null;
 }
 
 export interface DrawSettings {
