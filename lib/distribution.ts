@@ -288,6 +288,7 @@ export function distributeAutomatically(prizes: Prize[]): DistributionResult {
     if (freePlätze > 0) {
       console.log(`  Tag ${day.tag}: ${freePlätze} freie Plätze auffüllen`);
 
+      let gefüllte = 0;  // ✅ Zähler außerhalb der Schleife deklarieren
       for (let i = 0; i < freePlätze && poolIndex < shuffledPool.length; i++) {
         const fillPrize = shuffledPool[poolIndex];
 
@@ -307,16 +308,17 @@ export function distributeAutomatically(prizes: Prize[]): DistributionResult {
         }
 
         poolIndex++;
+        gefüllte++;
       }
 
       // Wenn Pool leer, erstelle Duplikate von häufigsten Preisen
-      if (poolIndex >= shuffledPool.length && freePlätze > i) {
+      if (poolIndex >= shuffledPool.length && freePlätze > gefüllte) {
         const häufigstePreise = prizes
           .filter(p => !p.isHauptpreis)
           .sort((a, b) => b.anzahl - a.anzahl)
           .slice(0, 10);
 
-        for (let j = i; j < freePlätze && häufigstePreise.length > 0; j++) {
+        for (let j = gefüllte; j < freePlätze && häufigstePreise.length > 0; j++) {
           const prize = häufigstePreise[j % häufigstePreise.length];
 
           const existingPrize = day.zugewiesenePreise.find(p =>
